@@ -693,6 +693,12 @@ class BareValidator(object):
         schema = schema.copy()
         for field in schema:
             schema[field] = self._resolve_rules_set(schema[field])
+            if not isinstance(schema[field], Mapping):
+                # The schema isn't a mapping schema. This happens when a
+                # sequence's `schema` rule is applied to a mapping, so no
+                # mapping normalization can be done. The validation of the
+                # `type` rule reports the actual problem.
+                raise _SchemaRuleTypeError
 
         self.__normalize_rename_fields(mapping, schema)
         if self.purge_unknown and not self.allow_unknown:
