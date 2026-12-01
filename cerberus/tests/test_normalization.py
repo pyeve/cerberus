@@ -51,6 +51,29 @@ def test_coerce_in_listitems():
     assert validator.document['things'] == document['things']
 
 
+@mark.parametrize(
+    'value', ({'type': 'error'}, {'default': 1}, {'nullable': 1}, {'type': 'x', 'w': 1})
+)
+def test_mapping_with_rule_named_keys_where_list_is_expected(value):
+    # https://github.com/pyeve/cerberus/issues/545
+    schema = {
+        'thumbs': {
+            'type': 'list',
+            'schema': {
+                'type': 'dict',
+                'default': None,
+                'nullable': True,
+                'schema': {'w': {'type': 'integer'}},
+            },
+        }
+    }
+    validator = Validator(schema)
+    document = {'thumbs': value}
+    assert not validator(document)
+    assert validator.errors == {'thumbs': ['must be of list type']}
+    assert validator.document == {'thumbs': value}
+
+
 def test_coerce_in_dictschema_in_listschema():
     item_schema = {'type': 'dict', 'schema': {'amount': {'coerce': int}}}
     schema = {'things': {'type': 'list', 'schema': item_schema}}
