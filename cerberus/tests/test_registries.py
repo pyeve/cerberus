@@ -49,7 +49,7 @@ def test_recursion():
 def test_nesting_distance_limit_rejects_too_deep_documents():
     # A recursive schema fed a deeply nested document must raise a DocumentError
     # instead of exhausting the interpreter's call stack with an uncaught
-    # RecursionError. See https://github.com/pyeve/cerberus (reported privately).
+    # RecursionError.
     schema_registry.add('rec_node', {'child': {'type': 'dict', 'schema': 'rec_node'}})
     schema = schema_registry.get('rec_node')
 
@@ -61,7 +61,7 @@ def test_nesting_distance_limit_rejects_too_deep_documents():
         return document
 
     class LimitedValidator(Validator):
-        max_nesting_distance = 5
+        max_nesting_depth = 5
 
     # a document right at the limit still validates
     assert_success(nested(5), schema, LimitedValidator())
@@ -111,7 +111,7 @@ def test_nesting_distance_limit_during_normalization():
         return document
 
     class LimitedValidator(Validator):
-        max_nesting_distance = 5
+        max_nesting_depth = 5
 
     # at the limit, normalization returns the document
     assert LimitedValidator().normalized(nested(5), schema) is not None
@@ -135,7 +135,7 @@ def test_recursion_error_is_converted_to_document_error():
         return document
 
     class HugeLimitValidator(Validator):
-        max_nesting_distance = 10**9  # effectively disable the cap
+        max_nesting_depth = 10**9  # effectively disable the cap
 
     original_limit = sys.getrecursionlimit()
     sys.setrecursionlimit(300)

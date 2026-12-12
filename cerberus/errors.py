@@ -37,6 +37,8 @@ EXCLUDES_FIELD = ErrorDefinition(0x06, 'excludes')
 # shape
 DOCUMENT_FORMAT = ErrorDefinition(0x21, None)  # issues/141
 DOCUMENT_FORMAT = "'{0}' is not a document, must be a dict"
+DOCUMENT_MAX_NESTING = "document exceeds the maximum nesting depth of {0}"
+DOCUMENT_RECURSION = "document is too deeply nested to process"
 EMPTY_NOT_ALLOWED = ErrorDefinition(0x22, 'empty')
 NOT_NULLABLE = ErrorDefinition(0x23, 'nullable')
 BAD_TYPE = ErrorDefinition(0x24, 'type')

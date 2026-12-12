@@ -104,7 +104,7 @@ class BareValidator(object):
                          :class:`tuple`
     """  # noqa: E501
 
-    max_nesting_distance = 50
+    max_nesting_depth = 50
     """
     The maximum number of nested sub-documents that will be processed. Documents
     (or schemas) nested deeper than this raise a :class:`DocumentError` instead of
@@ -342,10 +342,9 @@ class BareValidator(object):
         :return: an instance of ``self.__class__``
         """
         nesting_level = getattr(self, '_nesting_level', 0) + 1
-        if nesting_level > self.max_nesting_distance:
+        if nesting_level > self.max_nesting_depth:
             raise DocumentError(
-                "Document exceeds the maximum nesting distance of %i."
-                % self.max_nesting_distance
+                errors.DOCUMENT_MAX_NESTING.format(self.max_nesting_depth)
             )
 
         child_config = self._config.copy()
@@ -707,9 +706,7 @@ class BareValidator(object):
             # limit. Only the root converts to DocumentError.
             if self.is_child:
                 raise
-            raise DocumentError(
-                "Maximum recursion depth exceeded while normalizing the document."
-            )
+            raise DocumentError(errors.DOCUMENT_RECURSION)
         if self._errors and not always_return_document:
             return None
         else:
@@ -1082,9 +1079,7 @@ class BareValidator(object):
             # only the root turns it into the public DocumentError.
             if self.is_child:
                 raise
-            raise DocumentError(
-                "Maximum recursion depth exceeded while validating the document."
-            )
+            raise DocumentError(errors.DOCUMENT_RECURSION)
 
         return not bool(self._errors)
 
