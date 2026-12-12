@@ -104,6 +104,16 @@ class BareValidator(object):
                          :class:`tuple`
     """  # noqa: E501
 
+    max_nesting_distance = 50
+    """
+    The maximum number of nested sub-documents that will be processed. Documents
+    (or schemas) nested deeper than this raise a :class:`DocumentError` instead of
+    exhausting the interpreter's call stack. This mainly protects against recursive
+    schemas fed with a deeply nested document. Raise it on a subclass or instance's
+    class if deeper structures must be supported; mind that each level consumes
+    call-stack frames and the amount per level depends on the rules involved.
+    Type: :class:`int`
+    """
     mandatory_validations = ('nullable',)
     """
     Rules that are evaluated on any field, regardless whether defined in the schema or
@@ -331,6 +341,13 @@ class BareValidator(object):
 
         :return: an instance of ``self.__class__``
         """
+        nesting_level = getattr(self, '_nesting_level', 0) + 1
+        if nesting_level > self.max_nesting_distance:
+            raise DocumentError(
+                "Document exceeds the maximum nesting distance of %i."
+                % self.max_nesting_distance
+            )
+
         child_config = self._config.copy()
         child_config.update(kwargs)
         if not self.is_child:
@@ -342,6 +359,7 @@ class BareValidator(object):
             child_config['root_schema'] = self.schema
 
         child_validator = self.__class__(**child_config)
+        child_validator._nesting_level = nesting_level
 
         if document_crumb is None:
             child_validator.document_path = self.document_path
@@ -679,9 +697,19 @@ class BareValidator(object):
         :return: A normalized copy of the provided mapping or :obj:`None` if an
                  error occurred during normalization.
         """
-        self.__init_processing(document, schema)
-        self.__normalize_mapping(self.document, self.schema)
-        self.error_handler.end(self)
+        try:
+            self.__init_processing(document, schema)
+            self.__normalize_mapping(self.document, self.schema)
+            self.error_handler.end(self)
+        except RecursionError:
+            # See validate(): the nesting cap handles the common case; this guards
+            # the entry point for high per-level stack use or a lowered recursion
+            # limit. Only the root converts to DocumentError.
+            if self.is_child:
+                raise
+            raise DocumentError(
+                "Maximum recursion depth exceeded while normalizing the document."
+            )
         if self._errors and not always_return_document:
             return None
         else:
@@ -1028,23 +1056,35 @@ class BareValidator(object):
         self.update = update
         self._unrequired_by_excludes = set()
 
-        self.__init_processing(document, schema)
-        if normalize:
-            self.__normalize_mapping(self.document, self.schema)
+        try:
+            self.__init_processing(document, schema)
+            if normalize:
+                self.__normalize_mapping(self.document, self.schema)
 
-        for field in self.document:
-            if self.ignore_none_values and self.document[field] is None:
-                continue
-            definitions = self.schema.get(field)
-            if definitions is not None:
-                self.__validate_definitions(definitions, field)
-            else:
-                self.__validate_unknown_fields(field)
+            for field in self.document:
+                if self.ignore_none_values and self.document[field] is None:
+                    continue
+                definitions = self.schema.get(field)
+                if definitions is not None:
+                    self.__validate_definitions(definitions, field)
+                else:
+                    self.__validate_unknown_fields(field)
 
-        if not self.update:
-            self.__validate_required_fields(self.document)
+            if not self.update:
+                self.__validate_required_fields(self.document)
 
-        self.error_handler.end(self)
+            self.error_handler.end(self)
+        except RecursionError:
+            # The nesting cap in _get_child_validator normally stops recursive
+            # schemas before this, but the frames consumed per level depend on the
+            # rules in play (and the interpreter's recursion limit may be lowered),
+            # so guard the entry points as a safety net. Children re-raise cheaply;
+            # only the root turns it into the public DocumentError.
+            if self.is_child:
+                raise
+            raise DocumentError(
+                "Maximum recursion depth exceeded while validating the document."
+            )
 
         return not bool(self._errors)
 

@@ -1,6 +1,19 @@
 Cerberus Changelog
 ==================
 
+In Development
+--------------
+
+Fixed
+~~~~~
+
+- Guard against stack exhaustion when validating or normalizing a deeply nested
+  document against a recursive schema. A new ``Validator.max_nesting_distance``
+  attribute (default ``50``) bounds the nesting depth and raises ``DocumentError``
+  when it is exceeded, and ``validate()``/``normalized()`` additionally catch
+  ``RecursionError`` and re-raise it as ``DocumentError`` as a safety net.
+
+
 Version 1.3.8
 -------------
 
