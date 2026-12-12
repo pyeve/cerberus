@@ -18,7 +18,8 @@ on:
 
 jobs:
   tests:
-    runs-on: ubuntu-latest
+    # ubuntu-latest (26.04) no longer provides Python 3.8
+    runs-on: ubuntu-24.04
     strategy:
       matrix:
         python-version:
@@ -66,7 +67,8 @@ jobs:
           ref: ${{ inputs.ref || github.ref }}
       - uses: actions/setup-python@v7
         with:
-          python-version: 3.x
+          # the linting hooks are pinned to python3.12
+          python-version: "3.12"
       - run: python -m pip install tox
       - run: tox -e ${{ matrix.environment }}
 
