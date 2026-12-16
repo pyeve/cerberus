@@ -2018,3 +2018,62 @@ def test_schema_validation_from_rules_set():
     Validator(schema={'a_dict': 'addr'}).validate(
         {'a_dict': {'address': 'my address', 'city': 'my town'}}
     )
+
+
+def test_readonly_in_logical_rules():
+    # https://github.com/pyeve/cerberus/issues/297
+    schema_one = {
+        'id': {'type': 'integer', 'readonly': True},
+        'text': {'type': 'string', 'required': True},
+    }
+    schema_two = {
+        'id': {'type': 'integer', 'readonly': True},
+        'extra_text': {'type': 'string', 'required': True},
+    }
+    for rule in ('oneof_schema', 'anyof_schema'):
+        v = Validator({'record': {'type': 'dict', rule: [schema_one, schema_two]}})
+        assert not v.validate({'record': {'id': 10, 'text': 'ooops'}})
+        assert not v.validate({'record': {'id': 'bad', 'text': 'ooops'}})
+        assert v.validate({'record': {'text': 'ok'}})
+        assert v.errors == {}
+
+    v_allof = Validator(
+        {
+            'record': {
+                'type': 'dict',
+                'allof_schema': [
+                    schema_one,
+                    {
+                        'id': {'type': 'integer'},
+                        'text': {'type': 'string', 'minlength': 2},
+                    },
+                ],
+            }
+        }
+    )
+    assert not v_allof.validate({'record': {'id': 10, 'text': 'ooops'}})
+    assert v_allof.errors['record'][1]['allof definition 0'] == [
+        {'id': ['field is read-only']}
+    ]
+    assert v_allof.validate({'record': {'text': 'ok'}})
+    assert v_allof.errors == {}
+
+    v_oneof = Validator(
+        {'record': {'type': 'dict', 'oneof_schema': [schema_one, schema_two]}}
+    )
+    assert not v_oneof.validate({'record': {'id': 'bad', 'text': 'ooops'}})
+    assert v_oneof.errors['record'][1]['oneof definition 0'] == [
+        {'id': ['field is read-only']}
+    ]
+
+    v_noneof = Validator(
+        {'record': {'type': 'dict', 'noneof_schema': [schema_one, schema_two]}}
+    )
+    assert v_noneof.validate({'record': {'id': 10, 'text': 'ooops'}})
+    assert not v_noneof.validate({'record': {'text': 'ok'}})
+
+    v_scalar = Validator(
+        {'id': {'oneof': [{'type': 'integer', 'readonly': True}, {'type': 'string'}]}}
+    )
+    assert not v_scalar.validate({'id': 10})
+    assert v_scalar.validate({'id': 'abc'})
