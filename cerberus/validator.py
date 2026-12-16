@@ -1305,8 +1305,13 @@ class BareValidator(object):
             if 'allow_unknown' not in schema[field]:
                 schema[field]['allow_unknown'] = self.allow_unknown
 
+            # Logical definitions are not traversed during normalization, so
+            # readonly checks must run again inside each branch.
             validator = self._get_child_validator(
-                schema_crumb=(field, operator, i), schema=schema, allow_unknown=True
+                schema_crumb=(field, operator, i),
+                schema=schema,
+                allow_unknown=True,
+                _is_normalized=False,
             )
             if validator(self.document, update=self.update, normalize=False):
                 valid_counter += 1
@@ -1423,7 +1428,7 @@ class BareValidator(object):
                     self.document_path + (field,)
                 )
             )
-            if self._is_normalized and has_error:
+            if has_error:
                 self._drop_remaining_rules()
 
     def _validate_regex(self, pattern, field, value):
