@@ -1,6 +1,16 @@
 Cerberus Changelog
 ==================
 
+Unreleased
+----------
+
+Fixed
+~~~~~
+
+- ``coerce`` is applied to a field that is renamed with ``rename`` or
+  ``rename_handler`` (#607)
+
+
 Version 1.3.8
 -------------
 

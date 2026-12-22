@@ -541,3 +541,12 @@ def test_defaults_in_allow_unknown_schema():
         'plugin_foo': {'package': 'foo', 'cfg_path': 'cfg.yaml'},
     }
     assert_normalized(document, expected, schema, validator)
+
+
+def test_coerce_applies_to_renamed_field():
+    schema = {'f': {'type': 'integer', 'coerce': int, 'rename': 'g'}}
+    assert Validator(schema).normalized({'f': '123'}) == {'g': 123}
+
+    schema = {'f': {'coerce': int, 'rename_handler': lambda x: 'g'}}
+    assert Validator(schema).normalized({'f': '123'}) == {'g': 123}
+

@@ -694,7 +694,7 @@ class BareValidator(object):
         for field in schema:
             schema[field] = self._resolve_rules_set(schema[field])
 
-        self.__normalize_rename_fields(mapping, schema)
+        renamed = self.__normalize_rename_fields(mapping, schema)
         if self.purge_unknown and not self.allow_unknown:
             self._normalize_purge_unknown(mapping, schema)
         if self.purge_readonly:
@@ -704,7 +704,18 @@ class BareValidator(object):
         # `default`.
         self.__validate_readonly_fields(mapping, schema)
         self.__normalize_default_fields(mapping, schema)
-        self._normalize_coerce(mapping, schema)
+        # A field that has been renamed keeps the `coerce` rule of its
+        # original schema definition.
+        coerce_schema = schema
+        for new_name, old_name in renamed.items():
+            if new_name not in schema and 'coerce' in schema.get(old_name, {}):
+                if coerce_schema is schema:
+                    coerce_schema = schema.copy()
+                coerce_schema[new_name] = {
+                    'coerce': schema[old_name]['coerce'],
+                    'nullable': schema[old_name].get('nullable', False),
+                }
+        self._normalize_coerce(mapping, coerce_schema)
         self.__normalize_containers(mapping, schema)
         self._is_normalized = True
         return mapping
@@ -898,7 +909,9 @@ class BareValidator(object):
         return mapping
 
     def __normalize_rename_fields(self, mapping, schema):
+        renamed = {}
         for field in tuple(mapping):
+            before = set(mapping)
             if field in schema:
                 self._normalize_rename(mapping, schema, field)
                 self._normalize_rename_handler(mapping, schema, field)
@@ -909,7 +922,10 @@ class BareValidator(object):
                 self._normalize_rename_handler(
                     mapping, {field: self.allow_unknown}, field
                 )
-        return mapping
+            added = set(mapping) - before
+            if field in schema and field not in mapping and len(added) == 1:
+                renamed[added.pop()] = field
+        return renamed
 
     def _normalize_rename(self, mapping, schema, field):
         """{'type': 'hashable'}"""
