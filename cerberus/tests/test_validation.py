@@ -1059,6 +1059,18 @@ def test_dependencies_field_satisfy_nullable_field():
     assert_fail({'bar': 1}, schema)
 
 
+def test_dependencies_dotted_path_non_mapping():
+    schema = {
+        'a': {'type': 'dict', 'nullable': True},
+        'b': {'dependencies': 'a.x'},
+    }
+    assert_fail({'a': None, 'b': 1}, schema)
+
+    schema_any = {'a': {}, 'b': {'dependencies': 'a.x'}}
+    assert_fail({'a': 'x', 'b': 1}, schema_any)
+    assert_fail({'a': 123, 'b': 1}, schema_any)
+
+
 def test_dependencies_field_with_mutually_dependent_nullable_fields():
     # https://github.com/pyeve/cerberus/pull/306
     schema = {

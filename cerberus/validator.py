@@ -416,7 +416,7 @@ class BareValidator(object):
 
         parts = path.split('.')
         for part in parts:
-            if part not in context:
+            if not isinstance(context, Mapping) or part not in context:
                 return None, None
             context = context.get(part, {})
 
