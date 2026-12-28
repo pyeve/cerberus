@@ -107,6 +107,21 @@ def test_expansion_in_nested_schema():
     }
 
 
+def test_expand_multiple_logical_shortcuts_preserves_existing():
+    v1 = Validator({'x': {'allof_min': [0, 10], 'allof_max': [100, 50]}})
+    assert v1.schema['x'] == {
+        'allof': [{'min': 0}, {'min': 10}, {'max': 100}, {'max': 50}]
+    }
+    assert not v1.validate({'x': -1})
+    assert not v1.validate({'x': 60})
+    assert v1.validate({'x': 25})
+
+    v2 = Validator({'x': {'allof': [{'min': 10}], 'allof_max': [50]}})
+    assert v2.schema['x'] == {'allof': [{'min': 10}, {'max': 50}]}
+    assert not v2.validate({'x': -1})
+    assert v2.validate({'x': 25})
+
+
 def test_unvalidated_schema_can_be_copied():
     schema = UnvalidatedSchema()
     schema_copy = schema.copy()
