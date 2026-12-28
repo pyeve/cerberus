@@ -149,7 +149,7 @@ class DefinitionSchema(MutableMapping):
         for field, rules in schema.items():
             for of_rule in [x for x in rules if is_of_rule(x)]:
                 operator, rule = of_rule.split('_', 1)
-                rules.update({operator: []})
+                rules[operator] = list(rules.get(operator, []))
                 for value in rules[of_rule]:
                     rules[operator].append({rule: value})
                 del rules[of_rule]
