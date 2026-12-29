@@ -170,6 +170,16 @@ def test_nullables_dont_fail_coerce():
     assert_normalized(document, document, schema)
 
 
+def test_nullables_are_not_coerced():
+    # str(None) would succeed, turning a nullable null into 'None'.
+    schema = {'foo': {'coerce': str, 'nullable': True, 'type': 'string'}}
+    document = {'foo': None}
+    assert_normalized(document, document, schema)
+
+    schema = {'foo': {'coerce': [str, str.upper], 'nullable': True}}
+    assert_normalized(document, document, schema)
+
+
 def test_nullables_fail_coerce_on_non_null_values(validator):
     def failing_coercion(value):
         raise Exception("expected to fail")
