@@ -743,6 +743,9 @@ class BareValidator(object):
                 )
 
     def __normalize_coerce(self, processor, field, value, nullable, error):
+        if nullable and value is None:
+            return None
+
         if isinstance(processor, _str_type):
             processor = self.__get_rule_handler('normalize_coerce', processor)
 
