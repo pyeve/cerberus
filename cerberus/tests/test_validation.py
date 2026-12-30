@@ -616,6 +616,24 @@ def test_regex_with_flag():
     assert_fail({"item": "hOly grAil"}, {"item": {"regex": "holy grail"}})
 
 
+def test_regex_anchors_the_whole_pattern():
+    schema = {"item": {"regex": "cat|dog"}}
+    assert_success({"item": "cat"}, schema)
+    assert_success({"item": "dog"}, schema)
+    assert_success({"item": "dog\n"}, schema)
+    assert_fail({"item": "catfish"}, schema)
+
+    schema = {"item": {"regex": r"a\$"}}
+    assert_success({"item": "a$"}, schema)
+    assert_fail({"item": "a$x"}, schema)
+
+
+def test_dependencies_on_missing_field_with_none_allowed():
+    schema = {"a": {"dependencies": {"b": [None]}}, "b": {"nullable": True}}
+    assert_success({"a": 1, "b": None}, schema)
+    assert_fail({"a": 1}, schema)
+
+
 def test_a_list_of_dicts():
     assert_success(
         {
