@@ -1,6 +1,20 @@
 Cerberus Changelog
 ==================
 
+Version 1.3.9
+-------------
+
+Unreleased
+
+Fixed
+~~~~~
+
+- ``regex`` anchors the whole pattern, so earlier alternatives and patterns
+  ending in an escaped ``$`` no longer match by prefix (#686)
+- ``dependencies`` with allowed values no longer treats a missing field as
+  ``None`` (#686)
+
+
 Version 1.3.8
 -------------
 

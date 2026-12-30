@@ -1209,7 +1209,8 @@ class BareValidator(object):
                 dependency_values = [dependency_values]
 
             wanted_field, wanted_field_value = self._lookup_field(dependency_name)
-            if wanted_field_value in dependency_values:
+            # _lookup_field returns (None, None) for a missing field
+            if wanted_field is not None and wanted_field_value in dependency_values:
                 validated_dependencies_counter += 1
             else:
                 error_info.update({dependency_name: wanted_field_value})
@@ -1430,10 +1431,11 @@ class BareValidator(object):
         """{'type': 'string'}"""
         if not isinstance(value, _str_type):
             return
-        if not pattern.endswith('$'):
-            pattern += '$'
+        # fullmatch anchors the whole pattern, including every alternative.
+        # Like a trailing ``$``, tolerate one final newline.
         re_obj = re.compile(pattern)
-        if not re_obj.match(value):
+        end = len(value) - value.endswith('\n')
+        if not (re_obj.fullmatch(value) or re_obj.fullmatch(value, 0, end)):
             self._error(field, errors.REGEX_MISMATCH)
 
     _validate_required = dummy_for_rule_validation(""" {'type': 'boolean'} """)
